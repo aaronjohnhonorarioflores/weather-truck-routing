@@ -1,0 +1,10 @@
+**/__pycache__/
+**/*.pyc
+**/.venv/
+backend/staticfiles/
+backend/.env
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+.git/
+push.sh
