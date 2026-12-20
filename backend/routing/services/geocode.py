@@ -12,10 +12,9 @@ Each provider's failure is logged so hosted issues are diagnosable.
 from __future__ import annotations
 
 import logging
+from functools import lru_cache
 
-import requests
-
-from .http import USER_AGENT
+from .http import get_with_retry
 
 OPEN_METEO_GEO = "https://geocoding-api.open-meteo.com/v1/search"
 PHOTON_URL = "https://photon.komoot.io/api/"
@@ -32,10 +31,9 @@ def _open_meteo(query: str):
     parts = [p.strip() for p in query.split(",") if p.strip()]
     name = parts[0]
     hint = parts[1].lower() if len(parts) > 1 else None
-    resp = requests.get(
+    resp = get_with_retry(
         OPEN_METEO_GEO,
         params={"name": name, "count": 10, "language": "en", "format": "json"},
-        headers={"User-Agent": USER_AGENT},
         timeout=15,
     )
     resp.raise_for_status()
@@ -55,10 +53,9 @@ def _open_meteo(query: str):
 
 
 def _photon(query: str):
-    resp = requests.get(
+    resp = get_with_retry(
         PHOTON_URL,
         params={"q": query, "limit": 1},
-        headers={"User-Agent": USER_AGENT},
         timeout=15,
     )
     resp.raise_for_status()
@@ -70,10 +67,9 @@ def _photon(query: str):
 
 
 def _nominatim(query: str):
-    resp = requests.get(
+    resp = get_with_retry(
         NOMINATIM_URL,
         params={"q": query, "format": "json", "limit": 1},
-        headers={"User-Agent": USER_AGENT},
         timeout=15,
     )
     resp.raise_for_status()
@@ -83,8 +79,10 @@ def _nominatim(query: str):
     return float(data[0]["lat"]), float(data[0]["lon"])
 
 
+@lru_cache(maxsize=512)
 def geocode(query: str) -> tuple[float, float]:
-    """Return (lat, lon) for a free-text place/address query."""
+    """Return (lat, lon) for a free-text place/address query. Cached, since the
+    same places are looked up repeatedly and this cuts load on the free APIs."""
     for provider in (_open_meteo, _photon, _nominatim):
         try:
             result = provider(query)

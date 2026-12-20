@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 import requests
 from django.conf import settings
 
-from .http import USER_AGENT
+from .http import USER_AGENT, get_with_retry
 
 ORS_URL = "https://api.openrouteservice.org/v2/directions/driving-hgv/geojson"
 OSRM_URL = "https://router.project-osrm.org/route/v1/driving"
@@ -117,10 +117,9 @@ def _ors_routes(origin, destination) -> list[Route]:
 def _osrm_routes(origin, destination) -> list[Route]:
     """Fallback: OSRM demo server. Returns alternatives when available."""
     coord = f"{origin[1]},{origin[0]};{destination[1]},{destination[0]}"
-    resp = requests.get(
+    resp = get_with_retry(
         f"{OSRM_URL}/{coord}",
         params={"alternatives": "3", "overview": "full", "geometries": "geojson"},
-        headers={"User-Agent": USER_AGENT},
         timeout=30,
     )
     resp.raise_for_status()

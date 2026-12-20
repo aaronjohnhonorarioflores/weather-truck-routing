@@ -8,9 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-import requests
-
-from .http import USER_AGENT
+from .http import get_with_retry
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 FORECAST_HOURS = 49  # 0..48 inclusive
@@ -72,7 +70,7 @@ def get_forecasts(points: list[tuple[float, float]]) -> list[PointForecast]:
         return []
     lats = ",".join(f"{lat:.4f}" for lat, _ in points)
     lons = ",".join(f"{lon:.4f}" for _, lon in points)
-    resp = requests.get(
+    resp = get_with_retry(
         OPEN_METEO_URL,
         params={
             "latitude": lats,
@@ -84,7 +82,6 @@ def get_forecasts(points: list[tuple[float, float]]) -> list[PointForecast]:
             "timezone": "UTC",
             "forecast_days": 3,
         },
-        headers={"User-Agent": USER_AGENT},
         timeout=30,
     )
     resp.raise_for_status()
