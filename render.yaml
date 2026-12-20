@@ -1,0 +1,28 @@
+# One-click deploy to Render (https://render.com). Backend as a web service,
+# frontend as a static site. Set ORS_API_KEY in the dashboard for 3 real routes.
+services:
+  - type: web
+    name: truck-routing-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn config.wsgi --bind 0.0.0.0:$PORT
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: CORS_ALLOW_ALL
+        value: "true"
+      - key: ORS_API_KEY
+        sync: false
+
+  - type: web
+    name: truck-routing-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE
+        value: "https://truck-routing-api.onrender.com"
