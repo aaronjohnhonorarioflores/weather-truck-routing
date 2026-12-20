@@ -1,23 +1,57 @@
 """
-Geocoding (place/address -> lat,lon), keyless.
+Geocoding (place/address -> lat,lon), keyless, cloud-friendly.
 
-Primary provider is Photon (https://photon.komoot.io), which is OpenStreetMap-
-based and, unlike Nominatim, does not block datacenter/cloud IPs - important for
-hosted deployments. Nominatim is kept as a fallback for the rare query Photon
-misses.
+Providers are tried in order and the first hit wins:
+  1. Open-Meteo geocoding - same provider family as the weather API, reliable
+     from datacenter/cloud IPs. Matches by place name, with an optional
+     state/country hint from a "City, ST" style query.
+  2. Photon (OpenStreetMap) - handles fuller address strings.
+  3. Nominatim (OpenStreetMap) - last resort; blocks some cloud IPs.
+Each provider's failure is logged so hosted issues are diagnosable.
 """
 from __future__ import annotations
+
+import logging
 
 import requests
 
 from .http import USER_AGENT
 
+OPEN_METEO_GEO = "https://geocoding-api.open-meteo.com/v1/search"
 PHOTON_URL = "https://photon.komoot.io/api/"
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
+
+log = logging.getLogger(__name__)
 
 
 class GeocodeError(Exception):
     pass
+
+
+def _open_meteo(query: str):
+    parts = [p.strip() for p in query.split(",") if p.strip()]
+    name = parts[0]
+    hint = parts[1].lower() if len(parts) > 1 else None
+    resp = requests.get(
+        OPEN_METEO_GEO,
+        params={"name": name, "count": 10, "language": "en", "format": "json"},
+        headers={"User-Agent": USER_AGENT},
+        timeout=15,
+    )
+    resp.raise_for_status()
+    results = (resp.json() or {}).get("results") or []
+    if not results:
+        return None
+    if hint:
+        for r in results:
+            fields = [
+                str(r.get("admin1", "")).lower(),
+                str(r.get("country", "")).lower(),
+                str(r.get("country_code", "")).lower(),
+            ]
+            if any(hint == f or (len(hint) > 1 and hint in f) for f in fields):
+                return float(r["latitude"]), float(r["longitude"])
+    return float(results[0]["latitude"]), float(results[0]["longitude"])
 
 
 def _photon(query: str):
@@ -51,11 +85,13 @@ def _nominatim(query: str):
 
 def geocode(query: str) -> tuple[float, float]:
     """Return (lat, lon) for a free-text place/address query."""
-    for provider in (_photon, _nominatim):
+    for provider in (_open_meteo, _photon, _nominatim):
         try:
             result = provider(query)
-        except Exception:  # noqa: BLE001 - try the next provider on any failure
+        except Exception as e:  # noqa: BLE001 - fall through to the next provider
+            log.warning("geocoder %s failed for %r: %s: %s", provider.__name__, query, type(e).__name__, e)
             result = None
         if result is not None:
             return result
+        log.warning("geocoder %s returned no match for %r", provider.__name__, query)
     raise GeocodeError(f"Could not geocode location: {query!r}")
