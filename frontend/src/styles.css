@@ -1,0 +1,88 @@
+:root {
+  --bg: #0f1621;
+  --panel: #18212e;
+  --panel-2: #202b3a;
+  --text: #e8edf4;
+  --muted: #9aa6b4;
+  --accent: #1565c0;
+  --border: #2a3545;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.layout { display: flex; height: 100vh; }
+.sidebar {
+  width: 380px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  padding: 18px;
+}
+.main { flex: 1; display: flex; flex-direction: column; }
+.map-wrap { position: relative; flex: 1; }
+.map { height: 100%; width: 100%; }
+
+/* Form */
+.route-form h1 { font-size: 20px; margin: 0 0 16px; }
+.route-form label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+.route-form input, .route-form select {
+  width: 100%; margin-top: 4px; padding: 9px 10px;
+  background: var(--panel-2); border: 1px solid var(--border);
+  border-radius: 7px; color: var(--text); font-size: 14px;
+}
+.route-form button {
+  width: 100%; padding: 11px; border: 0; border-radius: 7px;
+  background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.route-form button:disabled { opacity: 0.6; cursor: wait; }
+
+.error { margin-top: 12px; padding: 10px; background: #40181a; border: 1px solid #a33; border-radius: 7px; color: #ffb4b4; font-size: 13px; }
+
+/* Route cards */
+.route-panel h2 { font-size: 15px; margin: 22px 0 10px; }
+.route-panel h3 { font-size: 13px; color: var(--muted); margin: 20px 0 8px; }
+.route-card {
+  display: block; width: 100%; text-align: left; cursor: pointer;
+  background: var(--panel-2); border: 1px solid var(--border);
+  border-radius: 9px; padding: 12px; margin-bottom: 10px; color: var(--text);
+}
+.route-card.active { border-color: var(--accent); }
+.route-card.recommended { box-shadow: 0 0 0 1px #1565c0 inset; }
+.route-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.route-name { font-weight: 600; }
+.badge { font-size: 11px; background: var(--accent); padding: 2px 7px; border-radius: 20px; }
+.rank { margin-left: auto; color: var(--muted); font-size: 12px; }
+.route-stats { display: flex; gap: 14px; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+.risk-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 11px; padding: 3px 7px; border-radius: 6px; color: #fff; }
+.chip.neutral { background: #37435a; }
+
+/* Checkpoints */
+.checkpoint-list { max-height: 260px; overflow-y: auto; }
+.checkpoint-row { display: grid; grid-template-columns: 14px 54px 52px 70px 1fr; gap: 6px; align-items: center; font-size: 12px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.cp-dot { width: 11px; height: 11px; border-radius: 50%; }
+.cp-mile { color: var(--muted); }
+.cp-risk { font-weight: 600; }
+.cp-wx { color: var(--muted); text-align: right; }
+
+/* Map overlay */
+.overlay { position: absolute; top: 12px; right: 12px; z-index: 500; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.legend { background: rgba(16,22,33,0.9); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 10px; max-width: 320px; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.legend-item i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.heat-toggle { background: rgba(16,22,33,0.9); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; display: flex; gap: 6px; align-items: center; }
+
+/* Forecast slider */
+.forecast-slider { background: var(--panel); border-top: 1px solid var(--border); padding: 12px 20px; }
+.slider-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.forecast-slider input[type="range"] { width: 100%; }
+.slider-ticks { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+
+.empty-hint { padding: 30px; text-align: center; color: var(--muted); }
